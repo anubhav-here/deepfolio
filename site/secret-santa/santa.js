@@ -29,6 +29,23 @@ $('signout').onclick=e=>run(e.currentTarget,async()=>{const key=user?'santa-welc
 $('add').onclick=()=>edit(null);$('cancel').onclick=closeEditor;
 $('editor').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{const url=safeUrl($('url').value.trim());if($('url').value.trim()&&!url)throw Error('Use an http or https product link.');const title=$('title').value.trim();if(!title)throw Error('Enter a gift name.');const values={title,price:$('price').value===''?null:Number($('price').value),url,notes:$('notes').value.trim()};if(editing)check(await db.from('santa_wishes').update(values).eq('id',editing));else check(await db.from('santa_wishes').insert(values));closeEditor();await refresh();say('Wishlist saved.')})};
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'||event==='PASSWORD_RECOVERY'||(event==='SIGNED_IN'&&!user&&!busy))setTimeout(()=>sync().catch(e=>say(e.message)),0)});
-sync().catch(e=>say(e.message||'Unable to load Secret Santa.'));
+async function startSanta(){
+ const fragment=new URLSearchParams(location.hash.slice(1));
+ const recovery=fragment.get('santa_recovery'), token=fragment.get('santa_token_hash');
+ if(recovery||token)history.replaceState(null,'',location.pathname+location.search);
+ if(recovery&&/^[a-f0-9]{64}$/.test(recovery)){
+  $('login').hidden=false;
+  const f=el('form');f.method='post';f.action='https://lpreyagvoigdxomfymfn.supabase.co/functions/v1/santa-recovery';
+  const input=el('input');input.type='hidden';input.name='code';input.value=recovery;
+  const b=el('button','🎁 Enter with your private invitation','primary');b.type='submit';
+  f.append(input,b);$('login').prepend(f);say('Your secure one-time invitation is ready. Tap the gift button to sign in.');return;
+ }
+ if(token){
+  try{check(await db.auth.verifyOtp({token_hash:token,type:'magiclink'}));}
+  catch(e){$('login').hidden=false;say('This sign-in link has expired or already been used. Request a new invitation.');return;}
+ }
+ await sync();
+}
+startSanta().catch(e=>{$('login').hidden=false;say(e.message||'Unable to load Secret Santa.')});
 setInterval(()=>{if(!document.hidden&&user&&!busy&&$('editor').hidden)refresh().catch(e=>say(e.message||'Could not refresh.'))},5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!busy&&$('editor').hidden)refresh().catch(e=>say(e.message))});
