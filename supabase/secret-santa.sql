@@ -79,7 +79,7 @@ create table santa_internal.invites (
 alter table santa_internal.invites enable row level security;
 revoke all on santa_internal.invites from public, anon, authenticated;
 create function santa_internal.join_verified() returns boolean
-language plpgsql security definer set search_path = '' as $
+language plpgsql security definer set search_path = '' as $santa$
 declare uid uuid := auth.uid(); invited_name text;
 begin
  if uid is null then return false; end if;
@@ -90,11 +90,11 @@ begin
  insert into public.santa_members(user_id,display_name) values(uid,invited_name)
  on conflict(user_id) do nothing;
  return true;
-end; $;
+end; $santa$;
 revoke all on function santa_internal.join_verified() from public, anon, authenticated;
 grant execute on function santa_internal.join_verified() to authenticated;
 create function public.santa_join() returns boolean
-language sql security invoker set search_path = '' as $ select santa_internal.join_verified(); $;
+language sql security invoker set search_path = '' as $santa$ select santa_internal.join_verified(); $santa$;
 revoke all on function public.santa_join() from public, anon, authenticated;
 grant execute on function public.santa_join() to authenticated;
 
