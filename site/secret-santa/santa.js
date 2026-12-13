@@ -1,12 +1,14 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const db=supabase.createClient('https://lpreyagvoigdxomfymfn.supabase.co','sb_publishable_CPQHfrr8Zg17dqR2tbK4Og_1v4CSxzw',{auth:{storageKey:'deepfolio-secret-santa-auth'}});
+const santaStorage='deepfolio-secret-santa-auth',privateStorage='sb-lpreyagvoigdxomfymfn-auth-token';
+let storage=santaStorage;try{if(!localStorage.getItem(santaStorage)&&localStorage.getItem(privateStorage))storage=privateStorage}catch{}
+const db=supabase.createClient('https://lpreyagvoigdxomfymfn.supabase.co','sb_publishable_CPQHfrr8Zg17dqR2tbK4Og_1v4CSxzw',{auth:{storageKey:storage}});
 let user=null,members=[],wishes=[],claims=[],selected=null,editing=null,epoch=0,request=0,busy=false;
 const say=t=>$('message').textContent=t;
 const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;if(cls)n.className=cls;return n};
 const btn=(t,fn,cls)=>{const n=el('button',t,cls);n.type='button';n.onclick=()=>run(n,fn);return n};
 const check=r=>{if(r.error)throw r.error;return r.data};
-async function run(button,fn){if(busy)return;busy=true;button.disabled=true;try{say('');await fn()}catch(e){say(e.code==='23505'?'Someone just reserved that gift. Choose another.':e.message||'Something went wrong.');if(e.code==='23505')try{await refresh()}catch{}}finally{busy=false;button.disabled=false}}
+async function run(button,fn){if(busy)return;busy=true;button.disabled=true;try{say('');await fn()}catch(e){say(e.code==='23505'?'Someone just reserved that gift. Choose another.':e.code==='invalid_credentials'?'Incorrect password. If you forgot it, use Email me a sign-in link.':e.code==='over_email_send_rate_limit'?'Email delivery is temporarily rate limited. Please avoid repeated requests.':e.message||'Something went wrong.');if(e.code==='23505')try{await refresh()}catch{}}finally{busy=false;button.disabled=false}}
 function closeEditor(){editing=null;$('editor').reset();$('editor').hidden=true}
 function edit(w){editing=w?.id||null;$('editor').reset();if(w){$('title').value=w.title;$('price').value=w.price??'';$('url').value=w.url||'';$('notes').value=w.notes||''}$('editor').hidden=false;$('title').focus()}
 function safeUrl(value){if(!value)return null;try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:null}catch{return null}}
@@ -29,23 +31,6 @@ $('signout').onclick=e=>run(e.currentTarget,async()=>{const key=user?'santa-welc
 $('add').onclick=()=>edit(null);$('cancel').onclick=closeEditor;
 $('editor').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{const url=safeUrl($('url').value.trim());if($('url').value.trim()&&!url)throw Error('Use an http or https product link.');const title=$('title').value.trim();if(!title)throw Error('Enter a gift name.');const values={title,price:$('price').value===''?null:Number($('price').value),url,notes:$('notes').value.trim()};if(editing)check(await db.from('santa_wishes').update(values).eq('id',editing));else check(await db.from('santa_wishes').insert(values));closeEditor();await refresh();say('Wishlist saved.')})};
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'||event==='PASSWORD_RECOVERY'||(event==='SIGNED_IN'&&!user&&!busy))setTimeout(()=>sync().catch(e=>say(e.message)),0)});
-async function startSanta(){
- const fragment=new URLSearchParams(location.hash.slice(1));
- const recovery=fragment.get('santa_recovery'), token=fragment.get('santa_token_hash');
- if(recovery||token)history.replaceState(null,'',location.pathname+location.search);
- if(recovery&&/^[a-f0-9]{64}$/.test(recovery)){
-  $('login').hidden=false;
-  const f=el('form');f.method='post';f.action='https://lpreyagvoigdxomfymfn.supabase.co/functions/v1/santa-recovery';
-  const input=el('input');input.type='hidden';input.name='code';input.value=recovery;
-  const b=el('button','🎁 Enter with your private invitation','primary');b.type='submit';
-  f.append(input,b);$('login').prepend(f);say('Your secure one-time invitation is ready. Tap the gift button to sign in.');return;
- }
- if(token){
-  try{check(await db.auth.verifyOtp({token_hash:token,type:'magiclink'}));}
-  catch(e){$('login').hidden=false;say('This sign-in link has expired or already been used. Request a new invitation.');return;}
- }
- await sync();
-}
-startSanta().catch(e=>{$('login').hidden=false;say(e.message||'Unable to load Secret Santa.')});
+sync().catch(e=>{$('login').hidden=false;say(e.message||'Unable to load Secret Santa.')});
 setInterval(()=>{if(!document.hidden&&user&&!busy&&$('editor').hidden)refresh().catch(e=>say(e.message||'Could not refresh.'))},5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!busy&&$('editor').hidden)refresh().catch(e=>say(e.message))});
