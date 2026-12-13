@@ -70,4 +70,32 @@ create policy santa_claims_release on public.santa_claims for delete to authenti
 using ((select santa_internal.is_member()) and claimed_by = (select auth.uid()) and exists (
   select 1 from public.santa_wishes w where w.id = wish_id and w.owner_id <> (select auth.uid())
 ));
+
+-- Email allowlist lives in a non-exposed schema. Seed separately, never in Git.
+create table santa_internal.invites (
+ email text primary key check (email = lower(email)),
+ display_name text not null
+);
+alter table santa_internal.invites enable row level security;
+revoke all on santa_internal.invites from public, anon, authenticated;
+create function santa_internal.join_verified() returns boolean
+language plpgsql security definer set search_path = '' as $
+declare uid uuid := auth.uid(); invited_name text;
+begin
+ if uid is null then return false; end if;
+ select i.display_name into invited_name from santa_internal.invites i
+ join auth.users u on lower(u.email)=i.email
+ where u.id=uid and u.email_confirmed_at is not null;
+ if invited_name is null then return false; end if;
+ insert into public.santa_members(user_id,display_name) values(uid,invited_name)
+ on conflict(user_id) do nothing;
+ return true;
+end; $;
+revoke all on function santa_internal.join_verified() from public, anon, authenticated;
+grant execute on function santa_internal.join_verified() to authenticated;
+create function public.santa_join() returns boolean
+language sql security invoker set search_path = '' as $ select santa_internal.join_verified(); $;
+revoke all on function public.santa_join() from public, anon, authenticated;
+grant execute on function public.santa_join() to authenticated;
+
 commit;
