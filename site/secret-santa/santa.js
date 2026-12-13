@@ -10,7 +10,7 @@ async function run(button,fn){if(busy)return;busy=true;button.disabled=true;try{
 function closeEditor(){editing=null;$('editor').reset();$('editor').hidden=true}
 function edit(w){editing=w?.id||null;$('editor').reset();if(w){$('title').value=w.title;$('price').value=w.price??'';$('url').value=w.url||'';$('notes').value=w.notes||''}$('editor').hidden=false;$('title').focus()}
 function safeUrl(value){if(!value)return null;try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:null}catch{return null}}
-const characters={anubhav:['🎅',''],ash:['🧝','elf'],jaya:['🦌','deer']};
+const characters={anubhav:['🐰',''],ash:['🦊','elf'],jaya:['🦌','deer']};
 function avatar(name){const [symbol,cls]=characters[name.toLowerCase()]||['🎁',''];const a=el('span',symbol,'avatar '+cls);a.setAttribute('aria-hidden','true');return a}
 function celebrate(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const a=el('div',null,'celebration');a.setAttribute('aria-hidden','true');for(let i=0;i<26;i++){const n=el('i',i%2?'✦':'❄');n.style.setProperty('--x',Math.random()*100+'%');n.style.setProperty('--c',['#f3cc83','#eb777f','#e6f2df'][i%3]);n.style.setProperty('--lag',Math.random()*.3+'s');n.style.setProperty('--drift',(Math.random()*140-70)+'px');a.append(n)}document.body.append(a);setTimeout(()=>a.remove(),2100)}
 function animateItems(){const a=$('items');a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter')}
