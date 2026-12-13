@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Secret Santa · Deepfolio</title>
+<style>
+:root{color-scheme:dark;--bg:#101010;--card:#181818;--line:#333;--muted:#aaa;--accent:#ee6860}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f5f5;font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:28px 20px 80px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}a{color:inherit}header a{text-decoration:none;font-weight:650}h1{font-size:clamp(42px,9vw,68px);letter-spacing:-.065em;line-height:1.05;margin:28px 0 10px}h2{font-size:22px;letter-spacing:-.03em}p{margin:8px 0;color:var(--muted)}.eyebrow{color:var(--accent);font-size:12px;letter-spacing:.16em;text-transform:uppercase;margin-top:56px}button,input,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#252525;color:inherit;border-radius:10px;padding:10px 14px}button:disabled{cursor:default;opacity:.55}button.primary{background:#f3f3f3;color:#111;border-color:#f3f3f3;font-weight:650}form{display:grid;gap:10px;margin:18px 0}label{display:grid;gap:4px;color:var(--muted);font-size:14px}input,textarea{width:100%;padding:12px;background:var(--card);color:inherit;border:1px solid var(--line);border-radius:9px}nav{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0}nav button[aria-pressed=true]{background:#f5f5f5;color:#111}article{padding:17px 0;border-bottom:1px solid var(--line);display:grid;gap:8px}article h3{margin:0;overflow-wrap:anywhere}article p{white-space:pre-wrap;overflow-wrap:anywhere}article a{width:fit-content;font-size:14px} .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.state{font-size:13px;color:var(--muted)}.mine{color:#9bd3ae}.taken{color:#aaa}#message{min-height:24px;color:#f1b5a8;overflow-wrap:anywhere}#editor{padding:16px;border:1px solid var(--line);border-radius:12px}#login{max-width:440px}#login button{margin-bottom:4px}[hidden]{display:none!important}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+</style>
+<script defer src="/private/vendor/supabase.js"></script>
+<script defer src="santa.js"></script>
+</head>
+<body><main>
+<header><a href="/">Deepfolio</a><button type="button" id="signout" hidden>Sign out</button></header>
+<p class="eyebrow">December 2026 · Invite only</p><h1>Secret Santa.</h1><p>Three friends. Six gifts. No spoilers.</p>
+<p id="message" role="status" aria-live="polite"></p>
+<section id="login" hidden><form id="login-form"><label>Email<input id="email" type="email" autocomplete="email" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button class="primary">Sign in</button></form><button id="magic" type="button">Email me a sign-in link</button></section>
+<section id="workspace" hidden>
+<p id="greeting"></p><nav id="tabs" aria-label="Wishlists"></nav>
+<h2 id="heading"></h2><p id="hint"></p><button id="add" class="primary" type="button" hidden>+ Add a wish</button>
+<form id="editor" hidden><label>Gift name<input id="title" required maxlength="160"></label><label>Price in USD (optional)<input id="price" type="number" min="0" max="99999999.99" step=".01"></label><label>Product link (optional)<input id="url" type="url" maxlength="2000"></label><label>Notes, size or color<textarea id="notes" maxlength="1000" rows="3"></textarea></label><div class="actions"><button class="primary">Save wish</button><button type="button" id="cancel">Cancel</button></div></form>
+<div id="items"></div>
+</section>
+</main></body></html>
